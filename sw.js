@@ -1,4 +1,4 @@
-const CACHE = 'listche-v2';
+const CACHE = 'listche-v3';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'i18n.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {

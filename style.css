@@ -45,6 +45,7 @@ input[type=range] { accent-color: var(--accent); }
 .sheet { position: relative; overflow: hidden; background: #fff; color: #000; transform-origin: 0 0; }
 .cell { position: absolute; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .cell img { width: 100%; height: 100%; }
+.cell.cut { outline: .2mm solid #bbb; }
 .pass { position: absolute; width: 35mm; height: 45mm; outline: .2mm solid #999; }
 .txt { position: absolute; inset: 5mm; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.35; font-family: system-ui, sans-serif; }
 

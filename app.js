@@ -107,15 +107,65 @@ function imageCell(src, box, fit) {
   return cell;
 }
 
+// Завърта снимката, ако е легнала, а мястото е изправено (или обратното).
+function oriented(photo, landscape) {
+  if ((photo.canvas.width > photo.canvas.height) === landscape) return photo.src;
+  return photo.turned ||= toJpeg(rotate90(photo.canvas));
+}
+
+const copiesOfPhotos = () => {
+  const copies = Math.min(30, Math.max(1, Math.floor(Number($('copies').value)) || 1));
+  return state.photos.flatMap(photo => Array(copies).fill(photo));
+};
+
+// Снимки с точен размер: пробва изправено и легнало и взима това, което събира повече.
+function formatSheets(format) {
+  const [fw, fh] = format.split('x').map(Number);
+  const onPhotoPaper = $('photoPaper').value === 'photo';
+  const paper = PAPER[onPhotoPaper ? 'photo' : 'a4'];
+  const gap = 2;
+  let layout;
+  if (onPhotoPaper && fw === 100) {
+    // 10×15 върху фотохартия 10×15: без полета, по цял лист.
+    layout = { w: 99.5, h: 149, cols: 1, rows: 1, paper: { w: 99.5, h: 149 } };
+  } else {
+    const grid = (w, h) => ({ w, h, paper,
+      cols: Math.floor((paper.w + gap) / (w + gap)), rows: Math.floor((paper.h + gap) / (h + gap)) });
+    const upright = grid(fw, fh), turned = grid(fh, fw);
+    layout = turned.cols * turned.rows > upright.cols * upright.rows ? turned : upright;
+  }
+  const { w, h, cols, rows } = layout;
+  const per = cols * rows;
+  const left = (layout.paper.w - cols * w - (cols - 1) * gap) / 2;
+  const sheets = [];
+  copiesOfPhotos().forEach((photo, i) => {
+    const n = i % per;
+    if (n === 0) sheets.push(sheet(layout.paper));
+    const box = { x: left + (n % cols) * (w + gap), y: Math.floor(n / cols) * (h + gap), w, h };
+    const cell = imageCell(oriented(photo, w > h), box, $('fit').value);
+    cell.classList.add('cut');
+    sheets[sheets.length - 1].append(cell);
+  });
+  return sheets;
+}
+
 function photoSheets() {
+  const format = $('format').value;
+  const fixed = format !== 'auto';
+  $('perPageLabel').hidden = fixed;
+  $('paperLabel').hidden = !fixed;
+  $('formatHint').hidden = !fixed;
+  const photoOption = $('photoPaper').options[1];
+  photoOption.disabled = format === '130x180'; // не се събира на 10×15
+  if (photoOption.disabled) $('photoPaper').value = 'a4';
+  if (fixed) return formatSheets(format);
   const paper = PAPER.a4;
   const per = Number($('perPage').value);
-  const copies = Math.min(30, Math.max(1, Math.floor(Number($('copies').value)) || 1));
   const [cols, rows] = { 1: [1, 1], 2: [1, 2], 4: [2, 2], 6: [2, 3], 9: [3, 3] }[per];
   const gap = 3;
   const w = (paper.w - 2 * MARGIN - gap * (cols - 1)) / cols;
   const h = (paper.h - 2 * MARGIN - gap * (rows - 1)) / rows;
-  const items = state.photos.flatMap(src => Array(copies).fill(src));
+  const items = copiesOfPhotos().map(photo => photo.src);
   const sheets = [];
   items.forEach((src, i) => {
     const n = i % per;
@@ -233,8 +283,10 @@ function render() {
     holder.append(page);
     return holder;
   }));
-  const paper = state.mode === 'passport' ? PAPER[$('passPaper').value] : PAPER.a4;
-  $('pageSize').textContent = `@page { size: ${paper.page}; margin: 5mm; }`;
+  const paperId = state.mode === 'passport' ? $('passPaper').value
+    : state.mode === 'photos' && $('format').value !== 'auto' ? $('photoPaper').value : 'a4';
+  const borderless = state.mode === 'photos' && $('format').value === '100x150' && paperId === 'photo';
+  $('pageSize').textContent = `@page { size: ${PAPER[paperId].page}; margin: ${borderless ? 0 : MARGIN}mm; }`;
   $('print').disabled = sheets.length === 0;
   if (sheets.length > 1) $('status').textContent ||= t('sheets', sheets.length);
   fitPreview();
@@ -258,7 +310,7 @@ async function addFiles(input, handle) {
 const addScan = canvas => state.scans.push({ canvas, shown: processScan(canvas) });
 const processScan = canvas => toJpeg($('filter').value === 'doc' ? cleanDocument(canvas) : canvas);
 
-$('photoFiles').addEventListener('change', e => addFiles(e.target, c => state.photos.push(toJpeg(c))));
+$('photoFiles').addEventListener('change', e => addFiles(e.target, c => state.photos.push({ src: toJpeg(c), canvas: c })));
 $('passFile').addEventListener('change', e => addFiles(e.target, c => {
   state.passImg = c;
   $('zoom').value = 1; $('panX').value = 0.5; $('panY').value = 0.5;
@@ -267,7 +319,7 @@ for (const id of ['scanCamera', 'scanFiles']) {
   $(id).addEventListener('change', e => addFiles(e.target, addScan));
 }
 
-for (const id of ['perPage', 'fit', 'copies', 'passPaper', 'passCount', 'size']) {
+for (const id of ['format', 'photoPaper', 'perPage', 'fit', 'copies', 'passPaper', 'passCount', 'size']) {
   $(id).addEventListener('input', render);
 }
 for (const id of ['zoom', 'panX', 'panY', 'text']) {

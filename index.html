@@ -39,7 +39,13 @@
     <section data-panel="photos">
       <label class="pick"><span data-i18n="pickPhotos"></span><input id="photoFiles" type="file" accept="image/*" multiple></label>
       <div class="row">
-        <label><span data-i18n="perPage"></span>
+        <label><span data-i18n="format"></span>
+          <select id="format"><option value="auto" data-i18n="formatAuto"></option><option value="90x130">9×13 cm</option><option value="100x150">10×15 cm</option><option value="130x180">13×18 cm</option></select>
+        </label>
+        <label id="paperLabel" hidden><span data-i18n="paper"></span>
+          <select id="photoPaper"><option value="a4">A4</option><option value="photo" data-i18n="photoPaper"></option></select>
+        </label>
+        <label id="perPageLabel"><span data-i18n="perPage"></span>
           <select id="perPage"><option>1</option><option>2</option><option selected>4</option><option>6</option><option>9</option></select>
         </label>
         <label><span data-i18n="fit"></span>
@@ -49,6 +55,7 @@
           <input id="copies" type="number" min="1" max="30" value="1">
         </label>
       </div>
+      <p id="formatHint" class="hint" data-i18n="formatHint" hidden></p>
     </section>
 
     <section data-panel="passport" hidden>
