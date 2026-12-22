@@ -3,8 +3,8 @@
 // Всеки ред: [български, english, deutsch, español]
 const LANGS = ['bg', 'en', 'de', 'es'];
 const TEXTS = {
-  title: ['Листче – печат от телефона', 'Listche – print from your phone', 'Listche – vom Handy drucken', 'Listche – imprime desde el móvil'],
-  brand: ['Листче', 'Listche', 'Listche', 'Listche'],
+  title: ['Smart Pagio – печат от телефона', 'Smart Pagio – print from your phone', 'Smart Pagio – vom Handy drucken', 'Smart Pagio – imprime desde el móvil'],
+  brand: ['Smart Pagio', 'Smart Pagio', 'Smart Pagio', 'Smart Pagio'],
   tagline: ['Печат от телефона за секунди', 'Print from your phone in seconds', 'In Sekunden vom Handy drucken', 'Imprime desde el móvil en segundos'],
   language: ['Език', 'Language', 'Sprache', 'Idioma'],
   install: ['Инсталирай', 'Install', 'Installieren', 'Instalar'],
