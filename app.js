@@ -292,6 +292,61 @@ function render() {
   fitPreview();
 }
 
+/* ---------- готови файлове с текст ---------- */
+
+// .docx е ZIP архив; текстът е в word/document.xml.
+async function unzipEntry(buffer, wanted) {
+  const view = new DataView(buffer);
+  let end = buffer.byteLength - 22;
+  while (end >= 0 && view.getUint32(end, true) !== 0x06054b50) end--;
+  if (end < 0) throw new Error('not a zip');
+  let at = view.getUint32(end + 16, true);
+  for (let n = view.getUint16(end + 10, true); n > 0; n--) {
+    const nameLength = view.getUint16(at + 28, true);
+    if (new TextDecoder().decode(new Uint8Array(buffer, at + 46, nameLength)) === wanted) {
+      const method = view.getUint16(at + 10, true);
+      const size = view.getUint32(at + 20, true);
+      const local = view.getUint32(at + 42, true);
+      const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
+      const data = new Blob([new Uint8Array(buffer, start, size)]);
+      if (method === 0) return data.text();
+      return new Response(data.stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+    }
+    at += 46 + nameLength + view.getUint16(at + 30, true) + view.getUint16(at + 32, true);
+  }
+  throw new Error('missing entry');
+}
+
+function docxText(xml) {
+  let out = '';
+  const walk = node => {
+    for (const child of node.children) {
+      const name = child.localName;
+      if (name === 'pPr' || name === 'rPr' || name === 'Fallback') continue;
+      if (name === 't') out += child.textContent;
+      else if (name === 'tab') out += '\t';
+      else if (name === 'br' || name === 'cr') out += '\n';
+      else walk(child);
+      if (name === 'p') out += '\n';
+    }
+  };
+  walk(new DOMParser().parseFromString(xml, 'application/xml').documentElement);
+  return out;
+}
+
+async function readTextFile(file) {
+  const buffer = await file.arrayBuffer();
+  if (/\.docx$/i.test(file.name)) return docxText(await unzipEntry(buffer, 'word/document.xml'));
+  const bytes = new Uint8Array(buffer);
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder('utf-16le').decode(buffer);
+  if (bytes.includes(0)) throw new Error('binary file');
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(buffer);
+  } catch { // стари файлове, които не са UTF-8
+    return new TextDecoder(lang === 'bg' ? 'windows-1251' : 'windows-1252').decode(buffer);
+  }
+}
+
 /* ---------- събития ---------- */
 
 async function addFiles(input, handle) {
@@ -315,6 +370,22 @@ $('passFile').addEventListener('change', e => addFiles(e.target, c => {
   state.passImg = c;
   $('zoom').value = 1; $('panX').value = 0.5; $('panY').value = 0.5;
 }));
+$('textFile').addEventListener('change', async e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  $('status').textContent = t('loading');
+  try {
+    if (/\.(pdf|doc|rtf|odt)$/i.test(file.name)) throw new Error('unsupported');
+    const text = (await readTextFile(file)).replace(/\r\n?/g, '\n').trim();
+    if (!text) throw new Error('empty');
+    $('text').value = text;
+    render();
+  } catch {
+    render();
+    $('status').textContent = t('failed', 1);
+  }
+});
 for (const id of ['scanCamera', 'scanFiles']) {
   $(id).addEventListener('change', e => addFiles(e.target, addScan));
 }

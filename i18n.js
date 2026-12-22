@@ -36,6 +36,8 @@ const TEXTS = {
   filterDoc: ['Чист документ (сиво)', 'Clean document (grey)', 'Sauberes Dokument (grau)', 'Documento limpio (gris)'],
   filterColor: ['Оригинал', 'Original', 'Original', 'Original'],
   rotate: ['Завърти последната', 'Rotate last', 'Letzte drehen', 'Girar la última'],
+  pickText: ['Качи готов файл (TXT или Word)', 'Open a ready file (TXT or Word)', 'Fertige Datei öffnen (TXT oder Word)', 'Abrir un archivo (TXT o Word)'],
+  textFileHint: ['Текстът от файла се появява долу и може да се редактира. От Word се взима само текстът, без снимки и оформление.', 'The file’s text appears below and can be edited. From Word only the text is taken, without pictures or formatting.', 'Der Text der Datei erscheint unten und kann bearbeitet werden. Aus Word wird nur der Text übernommen, ohne Bilder und Formatierung.', 'El texto del archivo aparece abajo y se puede editar. De Word solo se toma el texto, sin imágenes ni formato.'],
   textPh: ['Напиши или постави текст тук', 'Type or paste text here', 'Text hier eingeben oder einfügen', 'Escribe o pega el texto aquí'],
   fontSize: ['Големина на буквите', 'Font size', 'Schriftgröße', 'Tamaño de letra'],
   print: ['Печат', 'Print', 'Drucken', 'Imprimir'],
