@@ -343,7 +343,7 @@ async function readTextFile(file) {
   try {
     return new TextDecoder('utf-8', { fatal: true }).decode(buffer);
   } catch { // стари файлове, които не са UTF-8
-    return new TextDecoder(lang === 'bg' ? 'windows-1251' : 'windows-1252').decode(buffer);
+    return new TextDecoder({ bg: 'windows-1251', ru: 'windows-1251', el: 'windows-1253', tr: 'windows-1254', ro: 'windows-1250' }[lang] || 'windows-1252').decode(buffer);
   }
 }
 

@@ -29,7 +29,7 @@ main { background: #fff; border-radius: 18px; padding: 12px; box-shadow: 0 2px 1
 .pick:focus-within { outline: 3px solid #1d1b33; }
 .pick input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
-.row > * { flex: 1 1 130px; }
+.row > * { flex: 1 1 220px; }
 .row label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
 .row select, .row input { width: 100%; }
 .slider { display: block; font-size: 14px; margin-top: 8px; }
