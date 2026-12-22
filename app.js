@@ -1,0 +1,330 @@
+'use strict';
+
+const $ = id => document.getElementById(id);
+const MM = 96 / 25.4; // CSS пиксели в 1 мм
+const MARGIN = 5;     // поле на листа, мм
+
+// Печатаемата площ е малко по-малка от листа, за да не излиза празна втора страница.
+const PAPER = {
+  a4:    { page: 'A4',          w: 200, h: 286 },
+  photo: { page: '100mm 150mm', w: 90,  h: 139 }
+};
+
+const state = { mode: 'photos', photos: [], scans: [], passImg: null };
+
+/* ---------- изображения ---------- */
+
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('Снимката не може да се отвори.'));
+    img.src = src;
+  });
+}
+
+function makeCanvas(w, h) {
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(w));
+  c.height = Math.max(1, Math.round(h));
+  return c;
+}
+
+// Намалява големите снимки, за да не свърши паметта на телефона.
+async function readFile(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await loadImage(url);
+    const k = Math.min(1, 2200 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = makeCanvas(img.naturalWidth * k, img.naturalHeight * k);
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    return c;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+const toJpeg = c => c.toDataURL('image/jpeg', 0.9);
+
+// Изравнява осветлението: дели всеки пиксел на размазания фон около него.
+function cleanDocument(source) {
+  const w = source.width, h = source.height;
+  const small = makeCanvas(w / 24, h / 24);
+  small.getContext('2d').drawImage(source, 0, 0, small.width, small.height);
+  const bg = makeCanvas(w, h);
+  const bgCtx = bg.getContext('2d');
+  bgCtx.imageSmoothingQuality = 'high';
+  bgCtx.drawImage(small, 0, 0, w, h);
+
+  const out = makeCanvas(w, h);
+  const ctx = out.getContext('2d');
+  ctx.drawImage(source, 0, 0);
+  const data = ctx.getImageData(0, 0, w, h);
+  const p = data.data;
+  const b = bgCtx.getImageData(0, 0, w, h).data;
+  const gray = (a, i) => 0.299 * a[i] + 0.587 * a[i + 1] + 0.114 * a[i + 2];
+  for (let i = 0; i < p.length; i += 4) {
+    const ratio = gray(p, i) / Math.max(1, gray(b, i));
+    const v = Math.max(0, Math.min(255, (ratio - 0.55) / 0.37 * 255));
+    p[i] = p[i + 1] = p[i + 2] = v;
+  }
+  ctx.putImageData(data, 0, 0);
+  return out;
+}
+
+function rotate90(source) {
+  const c = makeCanvas(source.height, source.width);
+  const ctx = c.getContext('2d');
+  ctx.translate(c.width, 0);
+  ctx.rotate(Math.PI / 2);
+  ctx.drawImage(source, 0, 0);
+  return c;
+}
+
+/* ---------- листове ---------- */
+
+function el(className, style) {
+  const node = document.createElement('div');
+  node.className = className;
+  Object.assign(node.style, style || {});
+  return node;
+}
+
+function sheet(paper) {
+  return el('sheet', { width: paper.w + 'mm', height: paper.h + 'mm' });
+}
+
+function imageCell(src, box, fit) {
+  const cell = el('cell', { left: box.x + 'mm', top: box.y + 'mm', width: box.w + 'mm', height: box.h + 'mm' });
+  const img = new Image();
+  img.src = src;
+  img.alt = '';
+  img.style.objectFit = fit;
+  cell.append(img);
+  return cell;
+}
+
+function photoSheets() {
+  const paper = PAPER.a4;
+  const per = Number($('perPage').value);
+  const copies = Math.min(30, Math.max(1, Math.floor(Number($('copies').value)) || 1));
+  const [cols, rows] = { 1: [1, 1], 2: [1, 2], 4: [2, 2], 6: [2, 3], 9: [3, 3] }[per];
+  const gap = 3;
+  const w = (paper.w - 2 * MARGIN - gap * (cols - 1)) / cols;
+  const h = (paper.h - 2 * MARGIN - gap * (rows - 1)) / rows;
+  const items = state.photos.flatMap(src => Array(copies).fill(src));
+  const sheets = [];
+  items.forEach((src, i) => {
+    const n = i % per;
+    if (n === 0) sheets.push(sheet(paper));
+    const box = { x: MARGIN + (n % cols) * (w + gap), y: MARGIN + Math.floor(n / cols) * (h + gap), w, h };
+    sheets[sheets.length - 1].append(imageCell(src, box, $('fit').value));
+  });
+  return sheets;
+}
+
+function passportCrop() {
+  const img = state.passImg;
+  const zoom = Number($('zoom').value);
+  const ratio = 35 / 45;
+  let w = img.width, h = w / ratio;
+  if (h > img.height) { h = img.height; w = h * ratio; }
+  w /= zoom; h /= zoom;
+  const c = makeCanvas(413, 531); // 35×45 мм при 300 dpi
+  c.getContext('2d').drawImage(img,
+    (img.width - w) * Number($('panX').value), (img.height - h) * Number($('panY').value), w, h,
+    0, 0, c.width, c.height);
+  return toJpeg(c);
+}
+
+function passportSheets() {
+  if (!state.passImg) return [];
+  const paper = PAPER[$('passPaper').value];
+  const count = Number($('passCount').value);
+  const src = passportCrop();
+  const page = sheet(paper);
+  const gap = 3;
+  const cols = 2;
+  const left = (paper.w - cols * 35 - (cols - 1) * gap) / 2;
+  for (let i = 0; i < count; i++) {
+    const cell = el('pass', {
+      left: left + (i % cols) * (35 + gap) + 'mm',
+      top: 0.5 + Math.floor(i / cols) * 46.5 + 'mm' // 3 реда = 138,5 мм, побират се на 10×15
+    });
+    const img = new Image();
+    img.src = src;
+    img.alt = '';
+    img.style.cssText = 'width:100%;height:100%';
+    cell.append(img);
+    page.append(cell);
+  }
+  return [page];
+}
+
+function scanSheets() {
+  const paper = PAPER.a4;
+  return state.scans.map(scan => {
+    const page = sheet(paper);
+    page.append(imageCell(scan.shown, { x: MARGIN, y: MARGIN, w: paper.w - 2 * MARGIN, h: paper.h - 2 * MARGIN }, 'contain'));
+    return page;
+  });
+}
+
+// Разделя текста на страници, като мери височината в скрит лист.
+function textSheets() {
+  const text = $('text').value.replace(/\s+$/, '');
+  if (!text) return [];
+  const paper = PAPER.a4;
+  const size = $('size').value + 'pt';
+  const probe = el('txt', { fontSize: size, position: 'absolute', visibility: 'hidden',
+    inset: 'auto', left: '0', top: '0', width: paper.w - 2 * MARGIN + 'mm' });
+  document.body.append(probe);
+  const limit = (paper.h - 2 * MARGIN) * MM;
+  const fits = s => { probe.textContent = s; return probe.offsetHeight <= limit; };
+  const sheets = [];
+  let rest = text;
+  while (rest && sheets.length < 50) {
+    let lo = 1, hi = rest.length;
+    while (lo < hi) {
+      const mid = Math.ceil((lo + hi) / 2);
+      if (fits(rest.slice(0, mid))) lo = mid; else hi = mid - 1;
+    }
+    let cut = lo;
+    if (cut < rest.length) {
+      const space = Math.max(rest.lastIndexOf(' ', cut), rest.lastIndexOf('\n', cut));
+      if (space > cut / 2) cut = space + 1;
+    }
+    const page = sheet(paper);
+    const block = el('txt', { fontSize: size });
+    block.textContent = rest.slice(0, cut);
+    page.append(block);
+    sheets.push(page);
+    rest = rest.slice(cut);
+  }
+  probe.remove();
+  if (rest) $('status').textContent = 'Текстът е много дълъг: показани са първите 50 страници.';
+  return sheets;
+}
+
+/* ---------- преглед ---------- */
+
+function fitPreview() {
+  const max = Math.min(420, document.documentElement.clientWidth - 28);
+  for (const holder of $('sheets').children) {
+    const page = holder.firstChild;
+    const w = parseFloat(page.style.width) * MM;
+    const h = parseFloat(page.style.height) * MM;
+    const k = Math.min(1, max / w);
+    page.style.transform = `scale(${k})`;
+    holder.style.width = w * k + 'px';
+    holder.style.height = h * k + 'px';
+  }
+}
+
+function render() {
+  $('status').textContent = '';
+  const build = { photos: photoSheets, passport: passportSheets, scan: scanSheets, text: textSheets }[state.mode];
+  const sheets = build();
+  $('sheets').replaceChildren(...sheets.map(page => {
+    const holder = el('holder');
+    holder.append(page);
+    return holder;
+  }));
+  const paper = state.mode === 'passport' ? PAPER[$('passPaper').value] : PAPER.a4;
+  $('pageSize').textContent = `@page { size: ${paper.page}; margin: 5mm; }`;
+  $('print').disabled = sheets.length === 0;
+  if (sheets.length > 1) $('status').textContent ||= `Листове: ${sheets.length}`;
+  fitPreview();
+}
+
+/* ---------- събития ---------- */
+
+async function addFiles(input, handle) {
+  const files = [...input.files];
+  input.value = '';
+  if (!files.length) return;
+  $('status').textContent = 'Зареждане…';
+  let failed = 0;
+  for (const file of files) {
+    try { handle(await readFile(file)); } catch { failed++; }
+  }
+  render();
+  if (failed) $('status').textContent = `${failed} файл(а) не се отвориха.`;
+}
+
+const addScan = canvas => state.scans.push({ canvas, shown: processScan(canvas) });
+const processScan = canvas => toJpeg($('filter').value === 'doc' ? cleanDocument(canvas) : canvas);
+
+$('photoFiles').addEventListener('change', e => addFiles(e.target, c => state.photos.push(toJpeg(c))));
+$('passFile').addEventListener('change', e => addFiles(e.target, c => {
+  state.passImg = c;
+  $('zoom').value = 1; $('panX').value = 0.5; $('panY').value = 0.5;
+}));
+for (const id of ['scanCamera', 'scanFiles']) {
+  $(id).addEventListener('change', e => addFiles(e.target, addScan));
+}
+
+for (const id of ['perPage', 'fit', 'copies', 'passPaper', 'passCount', 'size']) {
+  $(id).addEventListener('input', render);
+}
+for (const id of ['zoom', 'panX', 'panY', 'text']) {
+  let timer;
+  $(id).addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(render, 120); });
+}
+
+$('filter').addEventListener('change', () => {
+  for (const scan of state.scans) scan.shown = processScan(scan.canvas);
+  render();
+});
+
+$('rotate').addEventListener('click', () => {
+  const last = state.scans[state.scans.length - 1];
+  if (!last) return;
+  last.canvas = rotate90(last.canvas);
+  last.shown = processScan(last.canvas);
+  render();
+});
+
+document.querySelector('nav').addEventListener('click', e => {
+  const mode = e.target.dataset.mode;
+  if (!mode) return;
+  state.mode = mode;
+  for (const b of document.querySelectorAll('nav button')) b.classList.toggle('on', b.dataset.mode === mode);
+  for (const s of document.querySelectorAll('[data-panel]')) s.hidden = s.dataset.panel !== mode;
+  render();
+});
+
+$('print').addEventListener('click', () => window.print());
+
+$('clear').addEventListener('click', () => {
+  if (state.mode === 'photos') state.photos = [];
+  if (state.mode === 'passport') state.passImg = null;
+  if (state.mode === 'scan') state.scans = [];
+  if (state.mode === 'text') $('text').value = '';
+  render();
+});
+
+window.addEventListener('resize', fitPreview);
+
+/* ---------- инсталиране ---------- */
+
+let installPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  installPrompt = e;
+  $('install').hidden = false;
+});
+$('install').addEventListener('click', async () => {
+  $('install').hidden = true;
+  await installPrompt.prompt();
+});
+
+const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+$('iosHint').hidden = !isIos || navigator.standalone === true;
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+
+render();

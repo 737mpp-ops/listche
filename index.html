@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Листче – печат от телефона</title>
+<meta name="theme-color" content="#1f6f5c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+<style id="pageSize"></style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Листче</h1>
+    <button id="install" type="button" hidden>Инсталирай</button>
+  </header>
+  <p id="iosHint" class="hint" hidden>За инсталиране на iPhone: бутон „Споделяне“ → „Към началния екран“.</p>
+
+  <nav>
+    <button type="button" data-mode="photos" class="on">Снимки</button>
+    <button type="button" data-mode="passport">Паспортни</button>
+    <button type="button" data-mode="scan">Скан</button>
+    <button type="button" data-mode="text">Текст</button>
+  </nav>
+
+  <section data-panel="photos">
+    <label class="pick">Избери снимки<input id="photoFiles" type="file" accept="image/*" multiple></label>
+    <div class="row">
+      <label>На лист
+        <select id="perPage"><option>1</option><option>2</option><option selected>4</option><option>6</option><option>9</option></select>
+      </label>
+      <label>Пасване
+        <select id="fit"><option value="contain">Цялата снимка</option><option value="cover">Запълни (изрязва)</option></select>
+      </label>
+      <label>Копия от всяка
+        <input id="copies" type="number" min="1" max="30" value="1">
+      </label>
+    </div>
+  </section>
+
+  <section data-panel="passport" hidden>
+    <label class="pick">Избери или снимай лице<input id="passFile" type="file" accept="image/*"></label>
+    <div class="row">
+      <label>Хартия
+        <select id="passPaper"><option value="photo">Фотохартия 10×15</option><option value="a4">A4</option></select>
+      </label>
+      <label>Брой <select id="passCount"><option>2</option><option>4</option><option selected>6</option></select></label>
+    </div>
+    <label class="slider">Увеличение <input id="zoom" type="range" min="1" max="3" step="0.01" value="1"></label>
+    <label class="slider">Наляво / надясно <input id="panX" type="range" min="0" max="1" step="0.005" value="0.5"></label>
+    <label class="slider">Нагоре / надолу <input id="panY" type="range" min="0" max="1" step="0.005" value="0.5"></label>
+    <p class="hint">Размер 35×45 мм. Печатай в мащаб 100% и провери с линийка. Изискванията за фон и поза се проверяват от теб.</p>
+  </section>
+
+  <section data-panel="scan" hidden>
+    <label class="pick">Снимай документ<input id="scanCamera" type="file" accept="image/*" capture="environment"></label>
+    <label class="pick second">Добави от галерията<input id="scanFiles" type="file" accept="image/*" multiple></label>
+    <div class="row">
+      <label>Обработка
+        <select id="filter"><option value="doc">Чист документ (сиво)</option><option value="color">Оригинал</option></select>
+      </label>
+      <button type="button" id="rotate">Завърти последната</button>
+    </div>
+  </section>
+
+  <section data-panel="text" hidden>
+    <textarea id="text" rows="6" placeholder="Напиши или постави текст тук"></textarea>
+    <label class="slider">Големина на буквите <input id="size" type="range" min="10" max="36" value="14"></label>
+  </section>
+
+  <div class="actions">
+    <button type="button" id="print" disabled>Печат</button>
+    <button type="button" id="clear">Изчисти</button>
+  </div>
+  <p id="status" class="hint" role="status"></p>
+</div>
+
+<div id="sheets" aria-label="Преглед"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
