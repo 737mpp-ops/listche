@@ -383,6 +383,7 @@ $('install').addEventListener('click', async () => {
 
 const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
 $('iosHint').hidden = !isIos || navigator.standalone === true;
+$('printHelp').dataset.i18n = isIos ? 'helpIos' : /android/i.test(navigator.userAgent) ? 'helpAndroid' : 'helpOther';
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 
