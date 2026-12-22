@@ -3,83 +3,97 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Листче – печат от телефона</title>
-<meta name="theme-color" content="#1f6f5c">
+<title>Listche</title>
+<meta name="theme-color" content="#6d3df5">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="style.css">
 <style id="pageSize"></style>
 </head>
-<body>
+<body data-mode="photos">
 <div id="app">
   <header>
-    <h1>Листче</h1>
-    <button id="install" type="button" hidden>Инсталирай</button>
+    <div class="top">
+      <h1 data-i18n="brand">Листче</h1>
+      <select id="lang" data-i18n-label="language">
+        <option value="bg">🇧🇬 BG</option>
+        <option value="en">🇬🇧 EN</option>
+        <option value="de">🇩🇪 DE</option>
+        <option value="es">🇪🇸 ES</option>
+      </select>
+    </div>
+    <p data-i18n="tagline"></p>
+    <button id="install" type="button" data-i18n="install" hidden></button>
   </header>
-  <p id="iosHint" class="hint" hidden>За инсталиране на iPhone: бутон „Споделяне“ → „Към началния екран“.</p>
+  <p id="iosHint" class="hint" data-i18n="iosHint" hidden></p>
 
   <nav>
-    <button type="button" data-mode="photos" class="on">Снимки</button>
-    <button type="button" data-mode="passport">Паспортни</button>
-    <button type="button" data-mode="scan">Скан</button>
-    <button type="button" data-mode="text">Текст</button>
+    <button type="button" data-mode="photos" class="on"><span aria-hidden="true">🖼️</span><b data-i18n="photos"></b></button>
+    <button type="button" data-mode="passport"><span aria-hidden="true">🪪</span><b data-i18n="passport"></b></button>
+    <button type="button" data-mode="scan"><span aria-hidden="true">📷</span><b data-i18n="scan"></b></button>
+    <button type="button" data-mode="text"><span aria-hidden="true">📝</span><b data-i18n="text"></b></button>
   </nav>
 
-  <section data-panel="photos">
-    <label class="pick">Избери снимки<input id="photoFiles" type="file" accept="image/*" multiple></label>
-    <div class="row">
-      <label>На лист
-        <select id="perPage"><option>1</option><option>2</option><option selected>4</option><option>6</option><option>9</option></select>
-      </label>
-      <label>Пасване
-        <select id="fit"><option value="contain">Цялата снимка</option><option value="cover">Запълни (изрязва)</option></select>
-      </label>
-      <label>Копия от всяка
-        <input id="copies" type="number" min="1" max="30" value="1">
-      </label>
-    </div>
-  </section>
+  <main>
+    <section data-panel="photos">
+      <label class="pick"><span data-i18n="pickPhotos"></span><input id="photoFiles" type="file" accept="image/*" multiple></label>
+      <div class="row">
+        <label><span data-i18n="perPage"></span>
+          <select id="perPage"><option>1</option><option>2</option><option selected>4</option><option>6</option><option>9</option></select>
+        </label>
+        <label><span data-i18n="fit"></span>
+          <select id="fit"><option value="contain" data-i18n="contain"></option><option value="cover" data-i18n="cover"></option></select>
+        </label>
+        <label><span data-i18n="copies"></span>
+          <input id="copies" type="number" min="1" max="30" value="1">
+        </label>
+      </div>
+    </section>
 
-  <section data-panel="passport" hidden>
-    <label class="pick">Избери или снимай лице<input id="passFile" type="file" accept="image/*"></label>
-    <div class="row">
-      <label>Хартия
-        <select id="passPaper"><option value="photo">Фотохартия 10×15</option><option value="a4">A4</option></select>
-      </label>
-      <label>Брой <select id="passCount"><option>2</option><option>4</option><option selected>6</option></select></label>
-    </div>
-    <label class="slider">Увеличение <input id="zoom" type="range" min="1" max="3" step="0.01" value="1"></label>
-    <label class="slider">Наляво / надясно <input id="panX" type="range" min="0" max="1" step="0.005" value="0.5"></label>
-    <label class="slider">Нагоре / надолу <input id="panY" type="range" min="0" max="1" step="0.005" value="0.5"></label>
-    <p class="hint">Размер 35×45 мм. Печатай в мащаб 100% и провери с линийка. Изискванията за фон и поза се проверяват от теб.</p>
-  </section>
+    <section data-panel="passport" hidden>
+      <label class="pick"><span data-i18n="pickFace"></span><input id="passFile" type="file" accept="image/*"></label>
+      <div class="row">
+        <label><span data-i18n="paper"></span>
+          <select id="passPaper"><option value="photo" data-i18n="photoPaper"></option><option value="a4">A4</option></select>
+        </label>
+        <label><span data-i18n="count"></span>
+          <select id="passCount"><option>2</option><option>4</option><option selected>6</option></select>
+        </label>
+      </div>
+      <label class="slider"><span data-i18n="zoom"></span><input id="zoom" type="range" min="1" max="3" step="0.01" value="1"></label>
+      <label class="slider"><span data-i18n="panX"></span><input id="panX" type="range" min="0" max="1" step="0.005" value="0.5"></label>
+      <label class="slider"><span data-i18n="panY"></span><input id="panY" type="range" min="0" max="1" step="0.005" value="0.5"></label>
+      <p class="hint" data-i18n="passHint"></p>
+    </section>
 
-  <section data-panel="scan" hidden>
-    <label class="pick">Снимай документ<input id="scanCamera" type="file" accept="image/*" capture="environment"></label>
-    <label class="pick second">Добави от галерията<input id="scanFiles" type="file" accept="image/*" multiple></label>
-    <div class="row">
-      <label>Обработка
-        <select id="filter"><option value="doc">Чист документ (сиво)</option><option value="color">Оригинал</option></select>
-      </label>
-      <button type="button" id="rotate">Завърти последната</button>
-    </div>
-  </section>
+    <section data-panel="scan" hidden>
+      <label class="pick"><span data-i18n="takeDoc"></span><input id="scanCamera" type="file" accept="image/*" capture="environment"></label>
+      <label class="pick second"><span data-i18n="fromGallery"></span><input id="scanFiles" type="file" accept="image/*" multiple></label>
+      <div class="row">
+        <label><span data-i18n="filter"></span>
+          <select id="filter"><option value="doc" data-i18n="filterDoc"></option><option value="color" data-i18n="filterColor"></option></select>
+        </label>
+        <button type="button" id="rotate" data-i18n="rotate"></button>
+      </div>
+    </section>
 
-  <section data-panel="text" hidden>
-    <textarea id="text" rows="6" placeholder="Напиши или постави текст тук"></textarea>
-    <label class="slider">Големина на буквите <input id="size" type="range" min="10" max="36" value="14"></label>
-  </section>
+    <section data-panel="text" hidden>
+      <textarea id="text" rows="6" data-i18n-placeholder="textPh" data-i18n-label="text"></textarea>
+      <label class="slider"><span data-i18n="fontSize"></span><input id="size" type="range" min="10" max="36" value="14"></label>
+    </section>
+  </main>
 
   <div class="actions">
-    <button type="button" id="print" disabled>Печат</button>
-    <button type="button" id="clear">Изчисти</button>
+    <button type="button" id="print" disabled>🖨️ <span data-i18n="print"></span></button>
+    <button type="button" id="clear" data-i18n="clear"></button>
   </div>
   <p id="status" class="hint" role="status"></p>
 </div>
 
-<div id="sheets" aria-label="Преглед"></div>
+<div id="sheets" data-i18n-label="preview"></div>
 
+<script src="i18n.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

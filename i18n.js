@@ -1,0 +1,68 @@
+'use strict';
+
+// Всеки ред: [български, english, deutsch, español]
+const LANGS = ['bg', 'en', 'de', 'es'];
+const TEXTS = {
+  title: ['Листче – печат от телефона', 'Listche – print from your phone', 'Listche – vom Handy drucken', 'Listche – imprime desde el móvil'],
+  brand: ['Листче', 'Listche', 'Listche', 'Listche'],
+  tagline: ['Печат от телефона за секунди', 'Print from your phone in seconds', 'In Sekunden vom Handy drucken', 'Imprime desde el móvil en segundos'],
+  language: ['Език', 'Language', 'Sprache', 'Idioma'],
+  install: ['Инсталирай', 'Install', 'Installieren', 'Instalar'],
+  iosHint: ['За инсталиране на iPhone: бутон „Споделяне“ → „Към началния екран“.', 'To install on iPhone: tap Share → Add to Home Screen.', 'Auf dem iPhone installieren: Teilen → Zum Home-Bildschirm.', 'Para instalar en iPhone: Compartir → Añadir a pantalla de inicio.'],
+  photos: ['Снимки', 'Photos', 'Fotos', 'Fotos'],
+  passport: ['Паспортни', 'ID photos', 'Passfotos', 'Carné'],
+  scan: ['Скан', 'Scan', 'Scannen', 'Escanear'],
+  text: ['Текст', 'Text', 'Text', 'Texto'],
+  pickPhotos: ['Избери снимки', 'Choose photos', 'Fotos auswählen', 'Elegir fotos'],
+  perPage: ['На лист', 'Per page', 'Pro Blatt', 'Por hoja'],
+  fit: ['Пасване', 'Fit', 'Anpassung', 'Ajuste'],
+  contain: ['Цялата снимка', 'Whole photo', 'Ganzes Foto', 'Foto completa'],
+  cover: ['Запълни (изрязва)', 'Fill (crops)', 'Füllen (schneidet zu)', 'Rellenar (recorta)'],
+  copies: ['Копия от всяка', 'Copies of each', 'Kopien je Foto', 'Copias de cada una'],
+  pickFace: ['Избери или снимай лице', 'Choose or take a face photo', 'Porträt wählen oder aufnehmen', 'Elegir o hacer foto de la cara'],
+  paper: ['Хартия', 'Paper', 'Papier', 'Papel'],
+  photoPaper: ['Фотохартия 10×15', 'Photo paper 10×15', 'Fotopapier 10×15', 'Papel foto 10×15'],
+  count: ['Брой', 'Quantity', 'Anzahl', 'Cantidad'],
+  zoom: ['Увеличение', 'Zoom', 'Zoom', 'Zoom'],
+  panX: ['Наляво / надясно', 'Left / right', 'Links / rechts', 'Izquierda / derecha'],
+  panY: ['Нагоре / надолу', 'Up / down', 'Hoch / runter', 'Arriba / abajo'],
+  passHint: ['Размер 35×45 мм. Печатай в мащаб 100% и провери с линийка. Изискванията за фон и поза се проверяват от теб.', 'Size 35×45 mm. Print at 100% scale and check with a ruler. Check the background and pose rules yourself.', 'Format 35×45 mm. Mit 100 % Skalierung drucken und nachmessen. Vorgaben zu Hintergrund und Pose selbst prüfen.', 'Tamaño 35×45 mm. Imprime al 100 % y compruébalo con una regla. Revisa tú los requisitos de fondo y postura.'],
+  takeDoc: ['Снимай документ', 'Photograph a document', 'Dokument fotografieren', 'Fotografiar documento'],
+  fromGallery: ['Добави от галерията', 'Add from gallery', 'Aus der Galerie hinzufügen', 'Añadir de la galería'],
+  filter: ['Обработка', 'Processing', 'Bearbeitung', 'Procesado'],
+  filterDoc: ['Чист документ (сиво)', 'Clean document (grey)', 'Sauberes Dokument (grau)', 'Documento limpio (gris)'],
+  filterColor: ['Оригинал', 'Original', 'Original', 'Original'],
+  rotate: ['Завърти последната', 'Rotate last', 'Letzte drehen', 'Girar la última'],
+  textPh: ['Напиши или постави текст тук', 'Type or paste text here', 'Text hier eingeben oder einfügen', 'Escribe o pega el texto aquí'],
+  fontSize: ['Големина на буквите', 'Font size', 'Schriftgröße', 'Tamaño de letra'],
+  print: ['Печат', 'Print', 'Drucken', 'Imprimir'],
+  clear: ['Изчисти', 'Clear', 'Leeren', 'Borrar'],
+  preview: ['Преглед', 'Preview', 'Vorschau', 'Vista previa'],
+  loading: ['Зареждане…', 'Loading…', 'Wird geladen…', 'Cargando…'],
+  failed: ['Неотворени файлове: {n}', 'Files that could not be opened: {n}', 'Nicht geöffnete Dateien: {n}', 'Archivos que no se pudieron abrir: {n}'],
+  sheets: ['Листове: {n}', 'Sheets: {n}', 'Blätter: {n}', 'Hojas: {n}'],
+  tooLong: ['Текстът е много дълъг: показани са първите 50 страници.', 'The text is very long: only the first 50 pages are shown.', 'Der Text ist sehr lang: nur die ersten 50 Seiten werden angezeigt.', 'El texto es muy largo: solo se muestran las primeras 50 páginas.']
+};
+
+let lang = 'en';
+
+const t = (key, n) => TEXTS[key][LANGS.indexOf(lang)].replace('{n}', n);
+
+function setLanguage(code) {
+  lang = LANGS.includes(code) ? code : 'en';
+  document.documentElement.lang = lang;
+  document.title = t('title');
+  for (const node of document.querySelectorAll('[data-i18n]')) node.textContent = t(node.dataset.i18n);
+  for (const node of document.querySelectorAll('[data-i18n-placeholder]')) node.placeholder = t(node.dataset.i18nPlaceholder);
+  for (const node of document.querySelectorAll('[data-i18n-label]')) node.setAttribute('aria-label', t(node.dataset.i18nLabel));
+}
+
+// Запазеният избор, иначе езикът на телефона, иначе английски.
+function initialLanguage() {
+  try {
+    const saved = localStorage.getItem('lang');
+    if (LANGS.includes(saved)) return saved;
+  } catch { /* паметта може да е забранена */ }
+  const preferred = (navigator.languages || [navigator.language]).map(l => l.slice(0, 2).toLowerCase());
+  return preferred.find(l => LANGS.includes(l)) || 'en';
+}

@@ -205,7 +205,7 @@ function textSheets() {
     rest = rest.slice(cut);
   }
   probe.remove();
-  if (rest) $('status').textContent = 'Текстът е много дълъг: показани са първите 50 страници.';
+  if (rest) $('status').textContent = t('tooLong');
   return sheets;
 }
 
@@ -236,7 +236,7 @@ function render() {
   const paper = state.mode === 'passport' ? PAPER[$('passPaper').value] : PAPER.a4;
   $('pageSize').textContent = `@page { size: ${paper.page}; margin: 5mm; }`;
   $('print').disabled = sheets.length === 0;
-  if (sheets.length > 1) $('status').textContent ||= `Листове: ${sheets.length}`;
+  if (sheets.length > 1) $('status').textContent ||= t('sheets', sheets.length);
   fitPreview();
 }
 
@@ -246,13 +246,13 @@ async function addFiles(input, handle) {
   const files = [...input.files];
   input.value = '';
   if (!files.length) return;
-  $('status').textContent = 'Зареждане…';
+  $('status').textContent = t('loading');
   let failed = 0;
   for (const file of files) {
     try { handle(await readFile(file)); } catch { failed++; }
   }
   render();
-  if (failed) $('status').textContent = `${failed} файл(а) не се отвориха.`;
+  if (failed) $('status').textContent = t('failed', failed);
 }
 
 const addScan = canvas => state.scans.push({ canvas, shown: processScan(canvas) });
@@ -289,11 +289,18 @@ $('rotate').addEventListener('click', () => {
 });
 
 document.querySelector('nav').addEventListener('click', e => {
-  const mode = e.target.dataset.mode;
+  const mode = e.target.closest('button')?.dataset.mode;
   if (!mode) return;
   state.mode = mode;
+  document.body.dataset.mode = mode;
   for (const b of document.querySelectorAll('nav button')) b.classList.toggle('on', b.dataset.mode === mode);
   for (const s of document.querySelectorAll('[data-panel]')) s.hidden = s.dataset.panel !== mode;
+  render();
+});
+
+$('lang').addEventListener('change', e => {
+  setLanguage(e.target.value);
+  try { localStorage.setItem('lang', lang); } catch { /* без запомняне */ }
   render();
 });
 
@@ -327,4 +334,6 @@ $('iosHint').hidden = !isIos || navigator.standalone === true;
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 
+setLanguage(initialLanguage());
+$('lang').value = lang;
 render();
